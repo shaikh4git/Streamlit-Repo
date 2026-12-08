@@ -51,6 +51,7 @@ pipeline {
                     changeset 'JenkinsCanary'
                     changeset 'tests/test_app.py'
                     changeset 'ansible/staging_canary.yaml'
+                    changeset 'Jenkins.PR'
                 }
             }
 
