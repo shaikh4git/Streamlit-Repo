@@ -158,7 +158,29 @@ pipeline {
 
                 stage('TRIVY') {
                     steps {
-                        sh "trivy image $FULL_IMAGE > trivyimage.txt"
+                        sh '''
+                            # 1) Report: full table saved to a file and printed in the log, never fails
+                            trivy image \
+                                --scanners vuln \
+                                --severity HIGH,CRITICAL \
+                                --ignore-unfixed \
+                                --skip-version-check \
+                                --format table \
+                                --output trivyimage.txt \
+                                --exit-code 0 \
+                                "$FULL_IMAGE"
+                            cat trivyimage.txt
+
+                            # 2) Gate: fail the stage only if HIGH or CRITICAL fixable issues exist
+                            trivy image \
+                                --scanners vuln \
+                                --severity HIGH,CRITICAL \
+                                --ignore-unfixed \
+                                --skip-version-check \
+                                --quiet \
+                                --exit-code 1 \
+                                "$FULL_IMAGE"
+                            '''
                     }
                 }
 
