@@ -1,6 +1,6 @@
 
 pipeline {
-    agent { label 'DevopsAgentLabelV9' }
+    agent { label 'DevopsAgentLabelV8' }
 
     options {
         disableConcurrentBuilds()
@@ -11,12 +11,12 @@ pipeline {
         GITOPS_REPO = 'https://github.com/shaikh4git/Streamlit-GitOps.git'
         GITOPS_BRANCH = 'main'
     }
-    
+
     stages {
         stage('Clean Workspaces!!!') {
             steps { cleanWs() }
-                }
- 
+        }
+
         stage('Checkout GitHub') {
             steps {
                 checkout(
@@ -40,21 +40,21 @@ pipeline {
                 }
             }
         }
-         
-        stage ('Run only for relevant changes!') {
+
+        stage('Run only for relevant changes!!!') {
             when {
                 anyOf {
-                    changeset "app.py"
-                    changeset "Dockerfile"
-                    changeset "requirements.txt"
-                    changeset "JenkinsSTD"
-                    changeset "tests/test_app.py"
-                    changeset "ansible/staging_std.yaml"
+                    changeset 'app.py'
+                    changeset 'Dockerfile'
+                    changeset 'requirements.txt'
+                    changeset 'JenkinsSTD'
+                    changeset 'tests/test_app.py'
+                    changeset 'ansible/staging_std.yaml'
+                    changeset 'Jenkins.PR'
                 }
             }
 
             stages {
-
                 stage('Gitleaks Secret Scanning!') {
                     steps {
                         script {
@@ -79,7 +79,7 @@ pipeline {
 
                     post {
                         always {
-                        archiveArtifacts artifacts: 'gitleaks-report.json', allowEmptyArchive: true
+                            archiveArtifacts artifacts: 'gitleaks-report.json', allowEmptyArchive: true
                         }
                     }
                 }
@@ -107,7 +107,7 @@ pipeline {
                             echo "Streamlit application testing completed."
                         '''
                     }
-                }                
+                }
 
             /*    stage("Sonarqube Analysis "){
                     steps{
@@ -116,23 +116,23 @@ pipeline {
                             -Dsonar.projectKey=Streamlit '''
                         }
                     }
-                }
+            }
                 stage("Quality Gate Checkpoint"){
                     steps {
                         script {
-                            waitForQualityGate abortPipeline: false, credentialsId: 'Sonar-token' 
+                            waitForQualityGate abortPipeline: false, credentialsId: 'Sonar-token'
                         }
-                    } 
+                    }
                 } */
 
                /*
                 stage('OWASP FS SCAN') {
                     steps {
                         dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'  */
-                  //      dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
+              //      dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
               /*      }
                 }*/
-                
+
                 /* stage('TRIVY FS SCAN') {
                     steps {
                         sh "/home/jenkins/bin/trivy fs . "
@@ -167,10 +167,9 @@ pipeline {
 
                 /* stage("TRIVY"){
                     steps{
-                        sh "/home/jenkins/bin/trivy image $FULL_IMAGE > trivyimage.txt" 
+                        sh "/home/jenkins/bin/trivy image $FULL_IMAGE > trivyimage.txt"
                     }
                 } */
-
 
                 stage('Deploy to Docker Desktop Staging!!- VIA Ansible') {
                     steps {
@@ -214,15 +213,12 @@ pipeline {
                     }
                 } */
 
-
                 stage('Approve Production Deployment') {
                     steps {
                         input message: 'Deploy Streamlit to Kubernetes?',
                             ok: 'Approve Deployment'
                     }
                 }
-
-
 
                 stage('Update GitOps Repository') {
                     steps {
@@ -281,7 +277,7 @@ pipeline {
                     }
                 }
             }
-        }    
+        }
     }
 
     post {
@@ -298,8 +294,6 @@ pipeline {
                     to: 'shaikh4huda@gmail.com',
                     attachmentsPattern: 'trivyfs.txt,trivyimage.txt'
                     )
-                }
-    }        
-       
-        
+        }
+    }
 }

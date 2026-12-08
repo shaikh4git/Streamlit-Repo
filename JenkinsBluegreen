@@ -14,10 +14,9 @@ pipeline {
     }
 
     stages {
-
         stage('Clean Workspaces') {
             steps { cleanWs() }
-                }
+        }
 
         stage('Checkout GitHub') {
             steps {
@@ -42,20 +41,20 @@ pipeline {
             }
         }
 
-        stage ('Run only for relevant changes!!') {
+        stage('Run only for relevant changes!!') {
             when {
                 anyOf {
-                    changeset "app.py"
-                    changeset "Dockerfile"
-                    changeset "requirements.txt"
-                    changeset "JenkinsBluegreen"
-                    changeset "tests/test_app.py"
-                    changeset "ansible/blugren.yaml"
+                    changeset 'app.py'
+                    changeset 'Dockerfile'
+                    changeset 'requirements.txt'
+                    changeset 'JenkinsBluegreen'
+                    changeset 'tests/test_app.py'
+                    changeset 'ansible/blugren.yaml'
+                    changeset 'Jenkins.PR'
                 }
             }
-  
-            stages {
 
+            stages {
                 stage('Gitleaks Secret Scanning') {
                     steps {
                         script {
@@ -80,7 +79,7 @@ pipeline {
 
                     post {
                         always {
-                        archiveArtifacts artifacts: 'gitleaks-report.json', allowEmptyArchive: true
+                            archiveArtifacts artifacts: 'gitleaks-report.json', allowEmptyArchive: true
                         }
                     }
                 }
@@ -108,8 +107,7 @@ pipeline {
                             echo "Streamlit application testing completed."
                         '''
                     }
-                }                
-
+                }
 
                 /*stage("Sonarqube Analysis "){
                     steps{
@@ -122,16 +120,16 @@ pipeline {
                 stage("quality gate"){
                     steps {
                         script {
-                            waitForQualityGate abortPipeline: true, credentialsId: 'Sonar-token' 
+                            waitForQualityGate abortPipeline: true, credentialsId: 'Sonar-token'
                         }
-                    } 
+                    }
                 }
                 */
                /*
                 stage('OWASP FS SCAN') {
                     steps {
                         dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'*/
-                  //      dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
+              //      dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
               /*      }
                 }
                 */
@@ -141,7 +139,6 @@ pipeline {
                         sh "/home/jenkins/bin/trivy fs . > trivyfs.txt"
                     }
                 }*/
-
 
                 stage('Docker Build Streamlit Image') {
                     steps {
@@ -160,7 +157,7 @@ pipeline {
 
                /* stage("TRIVY"){
                     steps{
-                        sh "/home/jenkins/bin/trivy image $FULL_IMAGE > trivyimage.txt" 
+                        sh "/home/jenkins/bin/trivy image $FULL_IMAGE > trivyimage.txt"
                     }
                 } */
 
@@ -200,7 +197,6 @@ pipeline {
                         '''
                     }
                 }
-
 
                 stage('Update GitOps Repository') {
                     steps {
@@ -259,7 +255,7 @@ pipeline {
                     }
                 }
             }
-        }    
+        }
     }
 
     post {
@@ -276,8 +272,6 @@ pipeline {
                     to: 'shaikh4huda@gmail.com',
                     attachmentsPattern: 'trivyfs.txt,trivyimage.txt'
                     )
-                }
-    }        
-       
-        
+        }
+    }
 }
