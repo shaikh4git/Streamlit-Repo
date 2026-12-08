@@ -23,8 +23,6 @@ COPY --chown=10001:10001 app.py .
 COPY --chown=10001:10001 images/ images/
 USER 10001
 EXPOSE 8501
-HEALTHCHECK --interval=30s --timeout=3s --start-period=20s \
-  CMD python -c "import urllib.request as u,sys; sys.exit(0 if u.urlopen('http://127.0.0.1:8501/_stcore/health').status==200 else 1)"
 CMD ["streamlit", "run", "app.py", \
      "--server.address=0.0.0.0", "--server.port=8501", \
      "--server.headless=true", "--browser.gatherUsageStats=false"]
