@@ -17,24 +17,18 @@ pipeline {
         stage('Clean Workspaces!!!') {
             steps { cleanWs() }
         }
-        stage('Check Dependency-Check Environment') {
+        stage('OWASP FS SCAN') {
             steps {
-                sh '''
-                    echo "Agent hostname:"
-                    hostname
+                dependencyCheck(
+            additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit',
+            odcInstallation: 'DP-Check'
+        )
 
-                    echo "Agent user:"
-                    whoami
-
-                    echo "Checking Dependency-Check executable:"
-                    command -v dependency-check.sh || true
-
-                    echo "Checking Java:"
-                    java -version
-                '''
+                dependencyCheckPublisher(
+            pattern: '**/dependency-check-report.xml'
+        )
             }
         }
-
         // stage('Checkout GitHub') {
         //     steps {
         //         checkout(
@@ -143,13 +137,13 @@ pipeline {
         //             }
         //         }
 
-        //         stage('OWASP FS SCAN') {
-        //             steps {
-        //                 sh 'echo "Thirdparty Dependencies Check! " '
-        //                 dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'
-        //                 dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
-        //             }
-        //         }
+                stage('OWASP FS SCAN') {
+                    steps {
+                        sh 'echo "Thirdparty Dependencies Check! " '
+                        dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'
+                        dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
+                    }
+                }
 
         //         stage('TRIVY FS SCAN') {
         //             steps {
