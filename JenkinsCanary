@@ -128,7 +128,7 @@ pipeline {
 
                 stage('OWASP FS SCAN') {
                     steps {
-                        sh 'echo "Thirdparty Dependencies Check, skipping for now!! " '
+                        sh 'echo "Thirdparty Dependencies Check! " '
                         dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'
                         dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
                     }
