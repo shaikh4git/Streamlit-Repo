@@ -17,284 +17,284 @@ pipeline {
         stage('Clean Workspaces!!!') {
             steps { cleanWs() }
         }
-
-        stage('Checkout GitHub') {
+        stage('Check Dependency-Check Environment') {
             steps {
-                checkout(
-                    changelog: true,
-                    poll: true,
-                    scm: scmGit(
-                        branches: [[name: '*/main']],
-                        userRemoteConfigs: [[
-                            url: 'https://github.com/shaikh4git/Streamlit-Repo.git'
-                        ]]
-                    )
-                )
+                sh '''
+                    echo "Agent hostname:"
+                    hostname
 
-                script {
-                    env.IMAGE_TAG =
-                        "${env.BUILD_NUMBER}-${env.GIT_COMMIT.take(7)}"
-                    env.FULL_IMAGE =
-                        "${env.IMAGE_REPO}:${env.IMAGE_TAG}"
+                    echo "Agent user:"
+                    whoami
 
-                    echo "Changelog sets: ${currentBuild.changeSets.size()}"
-                }
+                    echo "Checking Dependency-Check executable:"
+                    command -v dependency-check.sh || true
+
+                    echo "Checking Java:"
+                    java -version
+                '''
             }
         }
 
-        stage('Run only for relevant changes!!!!') {
-            when {
-                anyOf {
-                    changeset 'app.py'
-                    changeset 'Dockerfile'
-                    changeset 'requirements.txt'
-                    changeset 'JenkinsCanary'
-                    changeset 'tests/test_app.py'
-                    changeset 'ansible/staging_canary.yaml'
-                    changeset 'Jenkins.PR'
-                }
-            }
+        // stage('Checkout GitHub') {
+        //     steps {
+        //         checkout(
+        //             changelog: true,
+        //             poll: true,
+        //             scm: scmGit(
+        //                 branches: [[name: '*/main']],
+        //                 userRemoteConfigs: [[
+        //                     url: 'https://github.com/shaikh4git/Streamlit-Repo.git'
+        //                 ]]
+        //             )
+        //         )
 
-            stages {
-                stage('Gitleaks Secret Scanning') {
-                    steps {
-                        script {
-                            sh '''
-                                echo "Checking Git repository history..."
+        //         script {
+        //             env.IMAGE_TAG =
+        //                 "${env.BUILD_NUMBER}-${env.GIT_COMMIT.take(7)}"
+        //             env.FULL_IMAGE =
+        //                 "${env.IMAGE_REPO}:${env.IMAGE_TAG}"
 
-                                if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-                                    git fetch --unshallow
-                                else
-                                    echo "Repository already has full history."
-                                fi
+        //             echo "Changelog sets: ${currentBuild.changeSets.size()}"
+        //         }
+        //     }
+        // }
 
-                                echo "Starting Gitleaks security scan..."
+        // stage('Run only for relevant changes!!!!') {
+        //     when {
+        //         anyOf {
+        //             changeset 'app.py'
+        //             changeset 'Dockerfile'
+        //             changeset 'requirements.txt'
+        //             changeset 'JenkinsCanary'
+        //             changeset 'tests/test_app.py'
+        //             changeset 'ansible/staging_canary.yaml'
+        //             changeset 'Jenkins.PR'
+        //         }
+        //     }
 
-                                gitleaks git . \
-                                    --redact \
-                                    --report-format json \
-                                    --report-path gitleaks-report.json
-                            '''
-                        }
-                    }
+        //     stages {
+        //         stage('Gitleaks Secret Scanning') {
+        //             steps {
+        //                 script {
+        //                     sh '''
+        //                         echo "Checking Git repository history..."
 
-                    post {
-                        always {
-                            archiveArtifacts artifacts: 'gitleaks-report.json', allowEmptyArchive: true
-                        }
-                    }
-                }
+        //                         if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+        //                             git fetch --unshallow
+        //                         else
+        //                             echo "Repository already has full history."
+        //                         fi
 
-                stage('Install Python Dependencies for Streamlit Application Testing!!!!!!') {
-                    steps {
-                        sh '''
-                            python3 -m venv .venv
-                            .venv/bin/python -m pip install --upgrade pip
-                            .venv/bin/python -m pip install -r requirements.txt
-                            .venv/bin/python -m pip install pytest
-                        '''
-                    }
-                }
+        //                         echo "Starting Gitleaks security scan..."
 
-                stage('Sonarqube Analysis ') {
-                    steps {
-                        withSonarQubeEnv('SonarQubeScannerServer') {
-                            sh ''' /opt/sonar-scanner/bin/sonar-scanner -Dsonar.projectName=Streamlit \
-                            -Dsonar.projectKey=Streamlit '''
-                        }
-                    }
-                }
-                stage('quality gate') {
-                    steps {
-                        script {
-                            waitForQualityGate abortPipeline: false, credentialsId: 'Sonar-token'
-                        }
-                    }
-                }
+        //                         gitleaks git . \
+        //                             --redact \
+        //                             --report-format json \
+        //                             --report-path gitleaks-report.json
+        //                     '''
+        //                 }
+        //             }
 
-                stage('Streamlit Application Testing') {
-                    steps {
-                        sh '''
-                            echo "Checking Python syntax..."
-                            .venv/bin/python -m py_compile app.py
+        //             post {
+        //                 always {
+        //                     archiveArtifacts artifacts: 'gitleaks-report.json', allowEmptyArchive: true
+        //                 }
+        //             }
+        //         }
 
-                            echo "Running Streamlit unit tests..."
-                            .venv/bin/python -m pytest tests/ -v
+        //         stage('Install Python Dependencies for Streamlit Application Testing!!!!!!') {
+        //             steps {
+        //                 sh '''
+        //                     python3 -m venv .venv
+        //                     .venv/bin/python -m pip install --upgrade pip
+        //                     .venv/bin/python -m pip install -r requirements.txt
+        //                     .venv/bin/python -m pip install pytest
+        //                 '''
+        //             }
+        //         }
 
-                            echo "Streamlit application testing completed!"
-                        '''
-                    }
-                }
+        //         stage('Sonarqube Analysis ') {
+        //             steps {
+        //                 withSonarQubeEnv('SonarQubeScannerServer') {
+        //                     sh ''' /opt/sonar-scanner/bin/sonar-scanner -Dsonar.projectName=Streamlit \
+        //                     -Dsonar.projectKey=Streamlit '''
+        //                 }
+        //             }
+        //         }
+        //         stage('quality gate') {
+        //             steps {
+        //                 script {
+        //                     waitForQualityGate abortPipeline: false, credentialsId: 'Sonar-token'
+        //                 }
+        //             }
+        //         }
 
-                stage('OWASP FS SCAN') {
-                    steps {
-                        sh 'echo "Thirdparty Dependencies Check! " '
-                        dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'
-                        dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
-                    }
-                }
+        //         stage('Streamlit Application Testing') {
+        //             steps {
+        //                 sh '''
+        //                     echo "Checking Python syntax..."
+        //                     .venv/bin/python -m py_compile app.py
 
-                stage('TRIVY FS SCAN') {
-                    steps {
-                        sh 'trivy fs . '
-                        sh 'trivy fs . > trivyfs.txt'
-                    }
-                }
+        //                     echo "Running Streamlit unit tests..."
+        //                     .venv/bin/python -m pytest tests/ -v
 
-                stage('Docker Build Streamlit Image') {
-                    steps {
-                        sh '''
-                            echo "Building Docker image: $FULL_IMAGE"
+        //                     echo "Streamlit application testing completed!"
+        //                 '''
+        //             }
+        //         }
 
-                            docker buildx build \
-                                --tag "$FULL_IMAGE" \
-                                --load \
-                                .
+        //         stage('OWASP FS SCAN') {
+        //             steps {
+        //                 sh 'echo "Thirdparty Dependencies Check! " '
+        //                 dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'
+        //                 dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
+        //             }
+        //         }
 
-                            echo "Docker image built successfully"
-                        '''
-                    }
-                }
+        //         stage('TRIVY FS SCAN') {
+        //             steps {
+        //                 sh 'trivy fs . '
+        //                 sh 'trivy fs . > trivyfs.txt'
+        //             }
+        //         }
 
-                stage('TRIVY') {
-                    steps {
-                        sh '''
-                            # 1) Report: full table saved to a file and printed in the log, never fails
-                            trivy image \
-                                --scanners vuln \
-                                --severity HIGH,CRITICAL \
-                                --ignore-unfixed \
-                                --skip-version-check \
-                                --format table \
-                                --output trivyimage.txt \
-                                --exit-code 0 \
-                                "$FULL_IMAGE"
-                            cat trivyimage.txt
+        //         stage('Docker Build Streamlit Image') {
+        //             steps {
+        //                 sh '''
+        //                     echo "Building Docker image: $FULL_IMAGE"
 
-                            # 2) Gate: fail the stage only if HIGH or CRITICAL fixable issues exist
-                            trivy image \
-                                --scanners vuln \
-                                --severity HIGH,CRITICAL \
-                                --ignore-unfixed \
-                                --skip-version-check \
-                                --quiet \
-                                --exit-code 1 \
-                                "$FULL_IMAGE"
-                            '''
-                    }
-                }
+        //                     docker buildx build \
+        //                         --tag "$FULL_IMAGE" \
+        //                         --load \
+        //                         .
 
-                stage('Docker Push to Docker Hub') {
-                    steps {
-                        withCredentials([
-                            string(
-                                credentialsId: 'docker_cred',
-                                variable: 'DOCKER_API_KEY'
-                            )
-                        ]) {
-                            sh '''
-                                set -e
-                                set +x
+        //                     echo "Docker image built successfully"
+        //                 '''
+        //             }
+        //         }
 
-                                echo "$DOCKER_API_KEY" |
-                                    docker login -u shaikhdocker --password-stdin
+        //         stage('TRIVY') {
+        //             steps {
+        //                 sh '''
+        //                     # 1) Report: full table saved to a file and printed in the log, never fails
+        //                     trivy image \
+        //                         --scanners vuln \
+        //                         --severity HIGH,CRITICAL \
+        //                         --ignore-unfixed \
+        //                         --skip-version-check \
+        //                         --format table \
+        //                         --output trivyimage.txt \
+        //                         --exit-code 0 \
+        //                         "$FULL_IMAGE"
+        //                     cat trivyimage.txt
 
-                                echo "Pushing image: $FULL_IMAGE"
+        //                     # 2) Gate: fail the stage only if HIGH or CRITICAL fixable issues exist
+        //                     trivy image \
+        //                         --scanners vuln \
+        //                         --severity HIGH,CRITICAL \
+        //                         --ignore-unfixed \
+        //                         --skip-version-check \
+        //                         --quiet \
+        //                         --exit-code 1 \
+        //                         "$FULL_IMAGE"
+        //                     '''
+        //             }
+        //         }
 
-                                docker push "$FULL_IMAGE"
+        //         stage('Docker Push to Docker Hub') {
+        //             steps {
+        //                 withCredentials([
+        //                     string(
+        //                         credentialsId: 'docker_cred',
+        //                         variable: 'DOCKER_API_KEY'
+        //                     )
+        //                 ]) {
+        //                     sh '''
+        //                         set -e
+        //                         set +x
 
-                                echo "Docker image pushed successfully"
-                            '''
-                        }
-                    }
-                }
+        //                         echo "$DOCKER_API_KEY" |
+        //                             docker login -u shaikhdocker --password-stdin
 
-                stage('Deploy to Docker Desktop Staging - via Ansible') {
-                    steps {
-                        sh '''
-                            ansible-playbook \
-                            -i localhost, \
-                            ansible/staging_canary.yaml \
-                            -e "image_repo=$IMAGE_REPO" \
-                            -e "image_tag=$IMAGE_TAG"
-                        '''
-                    }
-                }
+        //                         echo "Pushing image: $FULL_IMAGE"
 
-                stage('Update GitOps Repository for Argo CD and Argo Rollouts!') {
-                    steps {
-                        withCredentials([
-                            usernamePassword(
-                                credentialsId: 'github_shaikh4git_pat',
-                                usernameVariable: 'GIT_USERNAME',
-                                passwordVariable: 'GIT_TOKEN'
-                            )
-                        ]) {
-                            sh '''
-                                set -eu
-                                set +x
+        //                         docker push "$FULL_IMAGE"
 
-                                export GIT_TERMINAL_PROMPT=0
-                                HELPER='!f() { echo "username=$GIT_USERNAME"; echo "password=$GIT_TOKEN"; }; f'
+        //                         echo "Docker image pushed successfully"
+        //                     '''
+        //                 }
+        //             }
+        //         }
 
-                                git -c credential.helper="$HELPER" clone \
-                                --branch "$GITOPS_BRANCH" "$GITOPS_REPO" gitops
-                                cd gitops
+        //         stage('Deploy to Docker Desktop Staging - via Ansible') {
+        //             steps {
+        //                 sh '''
+        //                     ansible-playbook \
+        //                     -i localhost, \
+        //                     ansible/staging_canary.yaml \
+        //                     -e "image_repo=$IMAGE_REPO" \
+        //                     -e "image_tag=$IMAGE_TAG"
+        //                 '''
+        //             }
+        //         }
 
-                                test -f canary/strmlit-canary.yaml
+        //         stage('Update GitOps Repository for Argo CD and Argo Rollouts!') {
+        //             steps {
+        //                 withCredentials([
+        //                     usernamePassword(
+        //                         credentialsId: 'github_shaikh4git_pat',
+        //                         usernameVariable: 'GIT_USERNAME',
+        //                         passwordVariable: 'GIT_TOKEN'
+        //                     )
+        //                 ]) {
+        //                     sh '''
+        //                         set -eu
+        //                         set +x
 
-                                sed -i -E "s#(image:[[:space:]]*)shaikhdocker/sshuda-streamlit-app:[^[:space:]]+#\\1${FULL_IMAGE}#" \
-                                canary/strmlit-canary.yaml
+        //                         export GIT_TERMINAL_PROMPT=0
+        //                         HELPER='!f() { echo "username=$GIT_USERNAME"; echo "password=$GIT_TOKEN"; }; f'
 
-                                grep -q "image: ${FULL_IMAGE}" canary/strmlit-canary.yaml \
-                                || { echo "Image line was not updated"; exit 1; }
+        //                         git -c credential.helper="$HELPER" clone \
+        //                         --branch "$GITOPS_BRANCH" "$GITOPS_REPO" gitops
+        //                         cd gitops
 
-                                git config user.name "Jenkins CI"
-                                git config user.email "jenkins@localhost"
-                                git add canary/strmlit-canary.yaml
+        //                         test -f canary/strmlit-canary.yaml
 
-                                if git diff --cached --quiet; then
-                                    echo "No GitOps changes required"
-                                else
-                                    git commit -m "Deploy Streamlit ${FULL_IMAGE}"
-                                    git -c credential.helper="$HELPER" pull --rebase origin "$GITOPS_BRANCH"
-                                    git -c credential.helper="$HELPER" push origin "HEAD:${GITOPS_BRANCH}"
-                                fi
-                            '''
-                        }
-                    }
-                }
+        //                         sed -i -E "s#(image:[[:space:]]*)shaikhdocker/sshuda-streamlit-app:[^[:space:]]+#\\1${FULL_IMAGE}#" \
+        //                         canary/strmlit-canary.yaml
 
-                stage('GitOps Commit Published') {
-                    steps {
-                        echo """
-                        Jenkins pushed the image tag to Git and Please approve it on Jenkin Console!
+        //                         grep -q "image: ${FULL_IMAGE}" canary/strmlit-canary.yaml \
+        //                         || { echo "Image line was not updated"; exit 1; }
 
-                        Image: ${env.FULL_IMAGE}
-                        Repository: ${env.GITOPS_REPO}
+        //                         git config user.name "Jenkins CI"
+        //                         git config user.email "jenkins@localhost"
+        //                         git add canary/strmlit-canary.yaml
 
-                        Argo CD will reconcile the Streamlit application in canary rollout strategy once approved!
-                        """
-                    }
-                }
-            }
-        }
-    }
+        //                         if git diff --cached --quiet; then
+        //                             echo "No GitOps changes required"
+        //                         else
+        //                             git commit -m "Deploy Streamlit ${FULL_IMAGE}"
+        //                             git -c credential.helper="$HELPER" pull --rebase origin "$GITOPS_BRANCH"
+        //                             git -c credential.helper="$HELPER" push origin "HEAD:${GITOPS_BRANCH}"
+        //                         fi
+        //                     '''
+        //                 }
+        //             }
+        //         }
 
-    post {
-        always {
-            emailext(
-                    attachLog: true,
-                    subject: "${currentBuild.currentResult}",
-                    body: """
-                        Project: ${env.JOB_NAME}<br/>
-                        Build: ${env.BUILD_NUMBER}<br/>
-                        Image: ${env.FULL_IMAGE ?: 'Not built'}<br/>
-                        URL: ${env.BUILD_URL}<br/>
-                    """,
-                    to: 'shaikh4huda@gmail.com',
-                    attachmentsPattern: 'trivyfs.txt,trivyimage.txt'
-                    )
-        }
+        //         stage('GitOps Commit Published') {
+        //             steps {
+        //                 echo """
+        //                 Jenkins pushed the image tag to Git and Please approve it on Jenkin Console!
+
+        //                 Image: ${env.FULL_IMAGE}
+        //                 Repository: ${env.GITOPS_REPO}
+
+    //                 Argo CD will reconcile the Streamlit application in canary rollout strategy once approved!
+    //                 """
+    //             }
+    //         }
+    //     }
+    // }
     }
 }
