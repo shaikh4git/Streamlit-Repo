@@ -225,7 +225,6 @@ pipeline {
                     steps {
                         withCredentials([
                             usernamePassword(
-                                //credentialsId: 'github-gitops-token',
                                 credentialsId: 'github_shaikh4git_pat',
                                 usernameVariable: 'GIT_USERNAME',
                                 passwordVariable: 'GIT_TOKEN'
