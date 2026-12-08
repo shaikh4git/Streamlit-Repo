@@ -19,12 +19,16 @@ pipeline {
         }
         stage('OWASP FS SCAN') {
             steps {
-                    dependencyCheck(
-                    additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit',
-                    odcInstallation: 'DP-Check'
-                )
+                sh '''
+                    /opt/dependency-check/bin/dependency-check.sh \
+                        --scan ./ \
+                        --format XML \
+                        --out . \
+                        --disableYarnAudit \
+                        --disableNodeAudit
+                '''
 
-                    dependencyCheckPublisher(
+                dependencyCheckPublisher(
                     pattern: '**/dependency-check-report.xml'
                 )
             }
